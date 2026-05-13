@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="NativeFileDialog\NativeFileDialog.csproj"/>
+  <Project Path="NativeFileDialog.Tests\NativeFileDialog.Tests.csproj"/>
+</Solution>
