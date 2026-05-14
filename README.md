@@ -1,4 +1,5 @@
 # NativeFileDialog
+[![NuGet Version](https://img.shields.io/nuget/v/NativeFileDialog?style=for-the-badge)](https://www.nuget.org/packages/NativeFileDialog)
 
 一个跨平台的文件对话框库，为.NET应用程序提供原生的文件选择、保存和文件夹选择功能。
 
