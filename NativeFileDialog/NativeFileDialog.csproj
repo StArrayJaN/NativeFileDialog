@@ -8,5 +8,27 @@
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <LangVersion>latest</LangVersion>
         <OutputType>Library</OutputType>
+        
+        <!-- NuGet Package Metadata -->
+        <PackageId>NativeFileDialog</PackageId>
+        <Version>1.0.0</Version>
+        <Authors>StArray</Authors>
+        <Company>StArray</Company>
+        <Description>跨平台原生文件对话框库，支持 Windows、Linux 和 macOS。提供文件选择、文件夹选择和文件保存对话框，支持单选和多选功能。
+Cross-platform native file dialog library for Windows, Linux, and macOS. Provides file open, folder select, and file save dialogs with single and multi-select support.</Description>
+        <PackageProjectUrl>https://github.com/StArrayJaN/NativeFileDialog</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/StArrayJaN/NativeFileDialog</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+        <PackageTags>file-dialog;native;cross-platform;windows;linux;macos;gtk;cocoa;file-picker</PackageTags>
+        <PackageLicenseExpression>MIT</PackageLicenseExpression>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+        <Copyright>Copyright (c) 2026 StArray</Copyright>
+        <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     </PropertyGroup>
+
+    <ItemGroup>
+        <None Include="..\README.md" Pack="true" PackagePath="\" />
+        <None Include="..\LICENSE" Pack="true" PackagePath="\" />
+    </ItemGroup>
 </Project>

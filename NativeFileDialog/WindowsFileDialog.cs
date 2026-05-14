@@ -21,7 +21,7 @@ public class WindowsFileDialog : IFileDialog
         public string lpstrCustomFilter;
         public int nMaxCustFilter;
         public int nFilterIndex;
-        public string lpstrFile;
+        public IntPtr lpstrFile;  // 改为 IntPtr 以支持多选 / Changed to IntPtr for multi-select support
         public int nMaxFile;
         public string lpstrFileTitle;
         public int nMaxFileTitle;
@@ -98,13 +98,26 @@ public class WindowsFileDialog : IFileDialog
     public string[]? OpenFile(string title, string basePath, OpenFileFilter filter, bool multiSelect = false)
     {
         var originalDir = Directory.GetCurrentDirectory();
+        
+        // 分配非托管内存用于存储文件路径
+        // Allocate unmanaged memory for file paths
+        const int bufferSize = 65536; // 64KB buffer (字符数 / character count)
+        IntPtr buffer = Marshal.AllocHGlobal(bufferSize * 2); // Unicode 每字符 2 字节 / 2 bytes per Unicode character
+        
         try
         {
+            // 初始化缓冲区为零
+            // Initialize buffer to zero
+            for (int i = 0; i < bufferSize * 2; i++)
+            {
+                Marshal.WriteByte(buffer, i, 0);
+            }
+
             var ofn = new OPENFILENAME
             {
                 lStructSize = Marshal.SizeOf<OPENFILENAME>(),
-                lpstrFile = new string('\0', 2048),
-                nMaxFile = 2048,
+                lpstrFile = buffer,
+                nMaxFile = bufferSize,
                 lpstrInitialDir = basePath,
                 lpstrTitle = title,
                 Flags = OFN_EXPLORER | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | (multiSelect ? 0x00000200 : 0), // OFN_ALLOWMULTISELECT = 0x00000200
@@ -114,27 +127,54 @@ public class WindowsFileDialog : IFileDialog
             if (!GetOpenFileNameW(ref ofn))
                 return null;
 
-            var result = ofn.lpstrFile.Split('\0');
-            if (multiSelect && result.Length > 1)
+            // 手动解析以 \0 分隔的字符串
+            // Manually parse null-separated strings
+            var fileList = new List<string>();
+            int offset = 0;
+            
+            while (offset < bufferSize * 2)
             {
-                // 多选模式：第一个是目录，后面是文件名
-                // Multi-select mode: first element is directory, rest are filenames
-                var directory = result[0];
-                var files = result.Skip(1).Where(f => !string.IsNullOrEmpty(f))
+                // 读取一个以 \0 结尾的字符串
+                // Read a null-terminated string
+                string str = Marshal.PtrToStringUni(IntPtr.Add(buffer, offset))!;
+                
+                if (string.IsNullOrEmpty(str))
+                    break;
+                
+                fileList.Add(str);
+                
+                // 移动到下一个字符串（当前字符串长度 + 1 个 \0）
+                // Move to next string (current string length + 1 null terminator)
+                offset += (str.Length + 1) * 2; // Unicode 每字符 2 字节 / 2 bytes per Unicode character
+            }
+            
+            if (fileList.Count == 0)
+                return null;
+            
+            // 判断是否为多选模式
+            // Determine if multi-select mode
+            if (fileList.Count == 1)
+            {
+                // 单选：返回完整路径
+                // Single selection: return full path
+                return new[] { fileList[0] };
+            }
+            else
+            {
+                // 多选：第一个是目录，后面是文件名
+                // Multi-select: first is directory, rest are filenames
+                var directory = fileList[0];
+                var files = fileList.Skip(1)
                     .Select(f => Path.Combine(directory, f))
                     .ToArray();
                 return files.Length > 0 ? files : null;
             }
-            else
-            {
-                // 单选模式：直接返回第一个非空元素的文件
-                // Single-select mode: return first non-empty element as array
-                var file = result.FirstOrDefault(f => !string.IsNullOrEmpty(f));
-                return file != null ? new[] { file } : null;
-            }
         }
         finally
         {
+            // 释放非托管内存
+            // Free unmanaged memory
+            Marshal.FreeHGlobal(buffer);
             Directory.SetCurrentDirectory(originalDir);
         }
     }
@@ -145,19 +185,40 @@ public class WindowsFileDialog : IFileDialog
     public string? SaveFile(string title, string basePath, string defaultName, SaveFileFilter filter)
     {
         var originalDir = Directory.GetCurrentDirectory();
+        
+        // 分配非托管内存用于存储文件路径
+        // Allocate unmanaged memory for file path
+        const int bufferSize = 32768; // 32KB buffer (字符数 / character count)
+        IntPtr buffer = Marshal.AllocHGlobal(bufferSize * 2); // Unicode 每字符 2 字节 / 2 bytes per Unicode character
+        
         try
         {
             // 保存文件时强制禁用 "All Files" 选项
             // Force disable "All Files" option when saving files
             filter.IncludeAllFiles = false;
 
+            // 初始化缓冲区
+            // Initialize buffer
+            if (!string.IsNullOrEmpty(defaultName))
+            {
+                // 将默认文件名写入缓冲区
+                // Write default filename to buffer
+                byte[] bytes = Encoding.Unicode.GetBytes(defaultName + "\0");
+                Marshal.Copy(bytes, 0, buffer, Math.Min(bytes.Length, bufferSize * 2));
+            }
+            else
+            {
+                // 初始化为零
+                // Initialize to zero
+                Marshal.WriteByte(buffer, 0, 0);
+                Marshal.WriteByte(buffer, 1, 0);
+            }
+
             var ofn = new OPENFILENAME
             {
                 lStructSize = Marshal.SizeOf<OPENFILENAME>(),
-                lpstrFile = string.IsNullOrEmpty(defaultName)
-                    ? new string('\0', 2048)
-                    : defaultName + new string('\0', 2048 - defaultName.Length),
-                nMaxFile = 2048,
+                lpstrFile = buffer,
+                nMaxFile = bufferSize,
                 lpstrInitialDir = basePath,
                 lpstrTitle = title,
                 Flags = OFN_EXPLORER | OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT,
@@ -168,7 +229,12 @@ public class WindowsFileDialog : IFileDialog
             if (!GetSaveFileNameW(ref ofn))
                 return null;
 
-            var result = ofn.lpstrFile.Split('\0')[0];
+            // 读取返回的文件路径
+            // Read returned file path
+            var result = Marshal.PtrToStringUni(buffer);
+            
+            if (string.IsNullOrEmpty(result))
+                return null;
 
             // 自动附加后缀
             if (filter.Filter != null && filter.Filter.Count > 0)
@@ -196,6 +262,9 @@ public class WindowsFileDialog : IFileDialog
         }
         finally
         {
+            // 释放非托管内存
+            // Free unmanaged memory
+            Marshal.FreeHGlobal(buffer);
             Directory.SetCurrentDirectory(originalDir);
         }
     }
