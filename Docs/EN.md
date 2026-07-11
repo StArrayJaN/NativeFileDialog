@@ -209,7 +209,7 @@ public struct SaveFileFilter
 
 ### Development tools
 
-- (.NET 10.0)[https://dotnet.microsoft.com/en-us/download/dotnet/10.0] or newer (All platforms)
+- [.NET 10.0](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) or newer (All platforms)
 - .NET Framework 4.8.1 (Windows only)
 
 ## Building the project from source.
@@ -247,7 +247,7 @@ A: If the method returns null, it means the user canceled the dialog box.。
 **Q: What is the return value in single-selection mode?**  
 A: Return an array containing one element，For example: `new[] { "path/to/file.txt" }`
 
-**Q: What if I encounter the "DISPLAY environment variable is not set" error on Linux?**
+**Q: What if I encounter the "DISPLAY environment variable is not set" error on Linux?** <br>
 A: Ensure that programs are run in a graphical interface environment，or manually set the DISPLAY variable.
 
 ```bash
