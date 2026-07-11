@@ -188,16 +188,16 @@ public struct SaveFileFilter
 - libgdk-3.so.0 (GDK3库)
 - libglib-2.0.so.0 (GLib库)
 
-> Installing the GTK3 library on Ubuntu and Debian: <br>
+> 在 Ubuntu 和 Debian 上安装 GTK3 库：<br>
 <code>sudo apt-get install libgtk-3-0</code>
 
-> Installing the GTK3 library on Fedora: <br>
+> 在 Fedora 上安装 GTK3 库：<br>
 <code>sudo dnf install gtk3</code>
 
-> Installing the GTK3 library on Arch: <br>
+> 在 Arch 上安装 GTK3 库：<br>
 <code>sudo pacman -S gtk3</code>
 
-> Installing the GTK3 library on SUSE: <br>
+> 在 SUSE 上安装 GTK3 库：<br>
 <code>zypper in libgtk-3-0</code>
 
 **macOS**
